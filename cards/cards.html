@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Chronic Nostalgia: Druckbogen</title>
+<!--
+  A4 hochkant, je Bogen eine Vorderseite (QR, mit Passermarken) und eine Rückseite (Jahr), gespiegelt für Duplex über die lange Kante.
+  Raster: 12 Karten je Bogen, 55 mm quadratisch, 5 mm Abstand, 2 mm Beschnitt. Passermarken im Silhouette-Stil (Quadrat oben links, Winkel oben rechts und unten links, 15 mm vom Rand).
+  Erzeugt werden PDF und Schneidedatei mit tools/make_print.py.
+-->
+<style>
+@font-face{font-family:"Dot";src:url(../app/fonts/dotgothic.woff2) format("woff2")}
+@font-face{font-family:"LCD";src:url(../app/fonts/vt323.woff2) format("woff2")}
+@page{size:210mm 297mm;margin:0}
+:root{
+  --desk:#008080; --face:#c0c0c0; --hi:#fff; --lite:#dfdfdf; --shade:#808080; --dark:#0a0a0a;
+  --navy:#000080; --blue:#0b6bb5; --lcd:#050805; --on:#3dff6e; --mid:#2bbd52; --off:#123a1e;
+  --l:.3mm;
+  --raised: inset calc(-1*var(--l)) calc(-1*var(--l)) 0 var(--dark), inset var(--l) var(--l) 0 var(--hi), inset calc(-2*var(--l)) calc(-2*var(--l)) 0 var(--shade), inset calc(2*var(--l)) calc(2*var(--l)) 0 var(--lite);
+  --sunken: inset var(--l) var(--l) 0 var(--shade), inset calc(-1*var(--l)) calc(-1*var(--l)) 0 var(--hi), inset calc(2*var(--l)) calc(2*var(--l)) 0 var(--dark), inset calc(-2*var(--l)) calc(-2*var(--l)) 0 var(--lite);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#777;font-family:"Dot",sans-serif;color:var(--dark)}
+.page{width:210mm;height:297mm;position:relative;background:#fff;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}
+@media screen{.page{margin:10mm auto;box-shadow:0 2mm 6mm rgba(0,0,0,.3)}}
+.label{position:absolute;left:30mm;top:6mm;font:2.6mm/1 "Dot";color:#999}
+/* Passermarken (nur Vorderseiten) */
+.rm{position:absolute;background:#000}
+/* Karte mit Beschnitt */
+.slot{position:absolute;width:59mm;height:59mm;background:var(--desk)}
+.win{position:absolute;left:6mm;top:6mm;width:47mm;height:47mm;background:var(--face);box-shadow:var(--raised);padding:.75mm;display:flex;flex-direction:column}
+.bar{height:5mm;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 .5mm 0 1.4mm;background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;font:3.1mm/1 "Dot";white-space:nowrap}
+.sys{width:3.8mm;height:3.4mm;background:var(--face);box-shadow:var(--raised);display:grid;place-items:center;color:var(--dark);font:2.6mm/1 "Dot"}
+/* Vorderseite: Fehlerdialog */
+.front .body{flex:1;display:flex;gap:1.4mm;padding:1.6mm 1.2mm 0;align-items:flex-start}
+.well{width:30mm;height:30mm;background:#fff;box-shadow:var(--sunken);padding:3mm;flex:none}
+.well svg{width:100%;height:100%;display:block}
+.side{flex:1;display:flex;flex-direction:column;align-items:center;gap:1.6mm;padding-top:1mm;font:2.6mm/1.25 "Dot";text-align:center}
+.side svg{width:9mm;height:9mm}
+.side b{font-weight:400;display:block;letter-spacing:.06em}
+.btns{display:flex;justify-content:center;gap:2mm;padding:0 0 1.6mm}
+.btn{height:5.4mm;min-width:15mm;padding:0 1.6mm;background:var(--face);box-shadow:var(--raised);font:2.7mm/5.4mm "Dot";text-align:center}
+.btn.def{outline:var(--l) solid var(--dark);outline-offset:calc(-1*var(--l))}
+/* Rückseite: Player */
+.back .body{flex:1;display:flex;flex-direction:column;gap:1.1mm;padding:1.3mm 1.2mm 1.2mm}
+.lcd{background:var(--lcd);box-shadow:var(--sunken);color:var(--on);font-family:"LCD",monospace}
+.top{height:17.5mm;display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 1.8mm 1.1mm}
+.year{font-size:17mm;line-height:.7;letter-spacing:.04em}
+.spec{display:flex;gap:.45mm;align-items:flex-end;height:8.5mm;width:10mm;align-self:end}
+.spec i{flex:1;background:linear-gradient(0deg,var(--on) 0 60%,#d8ff3d 60% 85%,#ff6a3d 85%);-webkit-mask:repeating-linear-gradient(0deg,#000 0 .55mm,transparent .55mm .75mm);mask:repeating-linear-gradient(0deg,#000 0 .55mm,transparent .55mm .75mm)}
+.meta{display:flex;justify-content:space-between;font-size:3mm;line-height:1;color:var(--mid);letter-spacing:.08em}
+.title{height:9.6mm;display:flex;align-items:center;padding:0 1.8mm;font-size:5mm;line-height:.95}
+.artist{height:6.6mm;display:flex;align-items:center;padding:0 1.8mm;font-size:4.1mm;line-height:.95;color:var(--on)}
+.seek{height:2.6mm;box-shadow:var(--sunken);padding:.6mm}
+.seek i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--navy) 0 1.3mm,transparent 1.3mm 1.6mm)}
+.fit{display:block;max-width:100%}
+/* Regelkarte */
+.note{flex:1;margin:1mm;background:#fff;box-shadow:var(--sunken);padding:1.6mm 1.8mm;font:2.55mm/1.32 "Dot"}
+.note ol{padding-left:3.4mm;display:grid;gap:.9mm}
+.note p+p{margin-top:1.1mm}
+.menu{display:flex;gap:2.4mm;padding:.6mm 1.2mm 0;font:2.5mm/1.3 "Dot"}
+</style>
+</head>
+<body>
+<script src="../app/vendor/qrcode-generator.js"></script>
+<script src="cards-data.js"></script>
+<script>
+const MM = { card: 55, gap: 5, bleed: 2, cols: 3, rows: 4, page: [210, 297], inset: 15, sq: 5, leg: 10, line: .5 };
+const gridW = MM.cols * MM.card + (MM.cols - 1) * MM.gap, gridH = MM.rows * MM.card + (MM.rows - 1) * MM.gap;
+const X0 = (MM.page[0] - gridW) / 2, Y0 = MM.inset + (MM.page[1] - 2 * MM.inset - gridH) / 2;
+const pos = (r, c) => [X0 + c * (MM.card + MM.gap), Y0 + r * (MM.card + MM.gap)];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+function qrSvg(text){
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+}
+const WARN = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M7 1h2v2h1v3h1v3h1v3h1v3H3v-3h1V9h1V6h1V3h1z" fill="#ffd800"/><path d="M7 1h2v1H7zM6 3h1v3H6zm3 0h1v3H9zM5 6h1v3H5zm5 0h1v3h-1zM4 9h1v3H4zm7 0h1v3h-1zM3 12h1v3H3zm9 0h1v3h-1zM3 15h10v1H3zM7 5h2v5H7zm0 6h2v2H7z" fill="#0a0a0a"/></svg>';
+function rnd(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function front(card){
+  return `<div class="win front"><div class="bar"><span>Nostalgie.exe</span><span class="sys">×</span></div>
+    <div class="body"><div class="well">${qrSvg(BASE_URL + "#" + card.n)}</div>
+      <div class="side">${WARN}<span>Jahr<b>????</b></span><span>Karte<b>${card.n}</b></span></div></div>
+    <div class="btns"><span class="btn def">OK</span><span class="btn">Abbrechen</span></div></div>`;
+}
+function back(card){
+  return `<div class="win back"><div class="bar"><span>Chronic Nostalgia</span><span class="sys">?</span></div>
+    <div class="body"><div class="lcd top"><div class="year">${card.year}</div>
+      <div class="meta"><span>KARTE ${card.n}</span><span>STEREO</span></div></div>
+      <div class="lcd title"><span class="fit">${esc(card.title)}</span></div>
+      <div class="lcd artist"><span class="fit">${esc(card.artist)}</span></div>
+      <div class="seek"><i></i></div></div></div>`;
+}
+const RULES_A = `<div class="win"><div class="bar"><span>Regeln.txt: Editor</span><span class="sys">×</span></div>
+  <div class="menu"><span>Datei</span><span>Bearbeiten</span><span>?</span></div>
+  <div class="note"><ol><li>Jedes Team bekommt eine Startkarte, Jahr nach oben.</li>
+  <li>Wer dran ist, scannt die oberste Karte und hört den Song.</li>
+  <li>Karte verdeckt in die eigene Zeitleiste legen: davor, dahinter oder dazwischen.</li>
+  <li>Umdrehen. Richtig: bleibt liegen. Falsch: fliegt raus.</li></ol></div></div>`;
+const RULES_B = `<div class="win"><div class="bar"><span>Regeln.txt: Editor</span><span class="sys">×</span></div>
+  <div class="menu"><span>Datei</span><span>Bearbeiten</span><span>?</span></div>
+  <div class="note"><p>Gewonnen hat, wer zuerst zehn Karten richtig liegen hat.</p>
+  <p>Gleiches Jahr wie eine liegende Karte? Davor oder dahinter, beides zählt.</p>
+  <p>Mehr als sechs Leute? Spielt in Teams.</p></div></div>`;
+function marks(){
+  const { inset: i, sq, leg: L, line: w, page: [W, H] } = MM, x1 = W - i, y1 = H - i, h = w / 2;
+  const box = (x, y, bw, bh) => `<div class="rm" style="left:${x}mm;top:${y}mm;width:${bw}mm;height:${bh}mm"></div>`;
+  return box(i, i, sq, sq)
+    + box(x1 - L, i - h, L + h, w) + box(x1 - h, i - h, w, L + h)          // oben rechts
+    + box(i - h, y1 - h, L + h, w) + box(i - h, y1 - L, w, L + h);         // unten links
+}
+
+// Karten auf Bögen verteilen: erst alle Songs nach Nummer, dann ein Bogen Regelkarten
+// cards.html?nur=037,221 zeigt nur diese Karten (für Probedrucke), ?probe=1 nur den ersten Bogen
+const q = new URLSearchParams(location.search), only = q.get("nur");
+const list = only ? CARDS.filter(c => only.split(",").includes(c.n)) : CARDS;
+const sheets = [];
+for (let k = 0; k < list.length; k += 12) sheets.push(list.slice(k, k + 12).map(c => ({ f: front(c), b: back(c) })));
+// 6 Regelkarten: auf freie Plätze des letzten Song-Bogens, sonst auf einen eigenen Bogen
+if (!only) {
+  const rules = Array.from({ length: 6 }, () => ({ f: RULES_A, b: RULES_B })), last = sheets[sheets.length - 1];
+  if (last && last.length + rules.length <= 12) last.push(...rules); else sheets.push(rules);
+}
+if (q.get("probe")) sheets.length = 1;
+if (q.get("bogen")) sheets.splice(0, sheets.length, sheets[+q.get("bogen") - 1]);   // ?bogen=11 druckt nur diesen Bogen nach
+
+let html = "";
+sheets.forEach((cards, s) => {
+  let fr = "", bk = "";
+  cards.forEach((card, k) => {
+    const r = Math.floor(k / MM.cols), c = k % MM.cols;
+    const [x, y] = pos(r, c), [xb] = pos(r, MM.cols - 1 - c);   // Rückseite gespiegelt
+    fr += `<div class="slot" style="left:${x - MM.bleed}mm;top:${y - MM.bleed}mm">${card.f}</div>`;
+    bk += `<div class="slot" style="left:${xb - MM.bleed}mm;top:${y - MM.bleed}mm">${card.b}</div>`;
+  });
+  const n = `Bogen ${s + 1} von ${sheets.length}`;
+  // ?seite=vorne oder ?seite=hinten: nur eine Seite je Bogen, für Drucker ohne Duplex auf dickem Papier
+  const side = q.get("seite");
+  if (side !== "hinten") html += `<section class="page">${marks()}<div class="label">${n}, Vorderseite</div>${fr}</section>`;
+  if (side !== "vorne") html += `<section class="page"><div class="label" style="left:auto;right:30mm">${n}, Rückseite</div>${bk}</section>`;
+});
+document.body.insertAdjacentHTML("beforeend", html);
+
+// Lange Titel und Namen in ihr Feld einpassen (höchstens zwei Zeilen)
+document.fonts.ready.then(() => {
+  document.querySelectorAll(".fit").forEach(el => {
+    const box = el.parentElement; let size = parseFloat(getComputedStyle(box).fontSize);
+    while ((el.scrollWidth > box.clientWidth - 1 || el.offsetHeight > box.clientHeight - 2) && size > 8) {
+      size -= .5; box.style.fontSize = size + "px";
+    }
+  });
+  document.body.dataset.ready = "1";
+});
+</script>
+</body>
+</html>

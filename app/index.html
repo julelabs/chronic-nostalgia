@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008080">
+<meta name="robots" content="noindex">
+<title>Chronic Nostalgia</title>
+<link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dotgothic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Pixelify";src:url(fonts/dotgothic.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"LCD";src:url(fonts/vt323.woff2) format("woff2");font-display:swap}
+:root{
+  --desk:#008080; --desk-deep:#006a6a;
+  --face:#c0c0c0; --hi:#ffffff; --lite:#dfdfdf; --shade:#808080; --dark:#0a0a0a;
+  --navy:#000080; --blue:#0b6bb5;
+  --lcd:#050805; --lcd-on:#3dff6e; --lcd-mid:#2bbd52; --lcd-off:#0f2a16;
+  --ink:#0a0a0a; --alert:#ffd800;
+  --raised: inset -1px -1px 0 var(--dark), inset 1px 1px 0 var(--hi), inset -2px -2px 0 var(--shade), inset 2px 2px 0 var(--lite);
+  --pressed: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--hi), inset 2px 2px 0 var(--shade), inset -2px -2px 0 var(--lite);
+  --sunken: inset 1px 1px 0 var(--shade), inset -1px -1px 0 var(--hi), inset 2px 2px 0 var(--dark), inset -2px -2px 0 var(--lite);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--desk);color:var(--ink);font:400 18px/1.3 "Pixelify",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overflow:hidden;
+  display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+::selection{background:var(--navy);color:#fff}
+
+/* Desktop */
+.desk{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 12px 18px;gap:14px;min-height:0}
+.win{background:var(--face);box-shadow:var(--raised);padding:3px;max-width:520px;width:100%;margin:0 auto}
+.bar{display:flex;align-items:center;gap:6px;height:30px;padding:0 3px 0 8px;
+  background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;font:400 17px/1 "Pixelify"}
+.bar .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sysbtn{width:26px;height:24px;background:var(--face);box-shadow:var(--raised);border:0;display:grid;place-items:center;color:var(--ink)}
+.sysbtn:active{box-shadow:var(--pressed)}
+.sysbtn svg{width:12px;height:12px}
+
+/* Player */
+.player-body{padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.lcd{background:var(--lcd);box-shadow:var(--sunken);padding:12px 14px 10px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 12px;color:var(--lcd-on);font-family:"LCD",ui-monospace,monospace}
+.time{font-size:clamp(56px,min(24vw,15vh),112px);line-height:.78;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.time .ghost{color:var(--lcd-mid)}
+.spec{display:flex;gap:3px;align-items:flex-end;height:58px;width:104px}
+.spec i{flex:1;height:6%;background:linear-gradient(0deg,var(--lcd-on) 0 60%,#d8ff3d 60% 85%,#ff6a3d 85%);
+  -webkit-mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 4px);mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 4px)}
+.meta{grid-column:1/-1;display:flex;justify-content:space-between;font-size:22px;color:var(--lcd-mid);letter-spacing:.06em}
+.marquee{background:var(--lcd);box-shadow:var(--sunken);height:46px;overflow:hidden;position:relative;color:var(--lcd-on);font:400 32px/46px "LCD",monospace;white-space:nowrap}
+.marquee span{position:absolute;left:0;top:0;padding-left:14px;animation:run 14s linear infinite}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.seek{height:16px;box-shadow:var(--sunken);background:var(--face);padding:4px}
+.seek i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--navy) 0 10px,transparent 10px 12px)}
+
+.bigwrap{display:flex;justify-content:center;padding:8px 0 2px}
+.big{width:min(56vw,230px,34vh);aspect-ratio:1;background:var(--face);box-shadow:var(--raised);border:0;display:grid;place-items:center;color:var(--ink);position:relative;touch-action:manipulation}
+.big:active,.big[aria-pressed="true"]{box-shadow:var(--pressed)}
+.big:active svg{transform:translate(2px,2px)}
+.big svg{width:38%;height:38%}
+.big .lbl{position:absolute;bottom:12px;left:0;right:0;text-align:center;font:400 17px/1 "Pixelify"}
+.big:focus-visible,.task:focus-visible,.btn:focus-visible,.sysbtn:focus-visible{outline:1px dotted var(--ink);outline-offset:-7px}
+
+/* Taskleiste */
+.taskbar{flex:none;display:flex;align-items:center;gap:8px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:var(--face);box-shadow:inset 0 1px 0 var(--lite),inset 0 2px 0 var(--hi)}
+.task{flex:1;height:48px;border:0;background:var(--face);box-shadow:var(--raised);display:flex;align-items:center;gap:10px;padding:0 12px;font:400 18px/1 "Pixelify";color:var(--ink);touch-action:manipulation}
+.task:active{box-shadow:var(--pressed)}
+.task svg{width:24px;height:24px;flex:none}
+.tray{height:48px;padding:0 10px;box-shadow:var(--sunken);display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font:400 15px/1.15 "Pixelify";white-space:nowrap}
+.tray b{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Dialoge */
+.veil{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,40,40,.35);z-index:5}
+.veil.on{display:flex}
+.dlg{max-width:420px}
+.dlg-body{display:flex;gap:14px;padding:16px 14px 10px;align-items:flex-start;font-size:19px;line-height:1.35}
+.dlg-body svg{width:40px;height:40px;flex:none}
+.dlg-body ol{padding-left:22px;display:grid;gap:8px}
+.btns{display:flex;justify-content:center;gap:10px;padding:6px 12px 12px}
+.btn{min-width:120px;height:44px;border:0;background:var(--face);box-shadow:var(--raised);font:400 19px/1 "Pixelify";color:var(--ink);padding:0 14px}
+.btn.def{box-shadow:0 0 0 1px var(--dark),var(--raised)}
+.btn:active{box-shadow:var(--pressed)}
+.cam{position:relative;background:#000;box-shadow:var(--sunken);margin:10px;aspect-ratio:1;overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:18%;outline:2px dashed var(--lcd-on);outline-offset:0}
+.hint{padding:0 12px 4px;font-size:17px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.marquee span{animation:none}}
+@media (min-height:760px){.player-body{gap:12px}.bigwrap{padding:14px 0 6px}}
+@media (orientation:landscape) and (max-height:520px){.desk{padding:8px 12px}.win{max-width:760px}.player-body{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}.lcd,.marquee,.seek{grid-column:1}.bigwrap{grid-column:2;grid-row:1/4;padding:0}.big{width:min(46vh,200px)}}
+</style>
+</head>
+<body>
+<main class="desk">
+  <section class="win" aria-label="Player">
+    <div class="bar"><span class="name">Chronic Nostalgia</span>
+      <button class="sysbtn" id="help" aria-label="Spielregeln">
+        <svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M3 2h6v1h1v3H9v1H7v2H5V6h1V5h2V3H4v2H2V3h1zM5 10h2v2H5z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="player-body">
+      <div class="lcd" aria-live="polite">
+        <div class="time" id="time"><span class="ghost">-:--</span></div>
+        <div class="spec" id="spec" aria-hidden="true"></div>
+        <div class="meta"><span id="track">KEINE KARTE</span><span id="state">STOP</span></div>
+      </div>
+      <div class="marquee" aria-hidden="true"><span id="marq"></span></div>
+      <div class="seek" aria-hidden="true"><i id="seek"></i></div>
+      <div class="bigwrap">
+        <button class="big" id="big" aria-label="Karte scannen">
+          <svg id="ico" viewBox="0 0 16 16" shape-rendering="crispEdges"></svg>
+          <span class="lbl" id="biglbl">Scannen</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="taskbar">
+  <button class="task" id="scan">
+    <svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M5 3h6v1h3v1h1v8h-1v1H2v-1H1V5h1V4h3zM2 6v7h12V6zM7 7h2v1h1v1h1v2h-1v1H9v1H7v-1H6v-1H5V9h1V8h1zm0 2v2h2V9z" fill="currentColor"/></svg>
+    Nächste Karte scannen
+  </button>
+  <div class="tray" aria-live="off"><b id="clock">--:--</b><span id="nye"></span></div>
+</nav>
+
+<div class="veil" id="scanner" role="dialog" aria-modal="true" aria-labelledby="scanT">
+  <div class="win dlg" style="width:100%">
+    <div class="bar"><span class="name" id="scanT">Kamera.exe</span></div>
+    <div class="cam"><video id="video" playsinline muted></video><div class="frame"></div></div>
+    <p class="hint" id="scanHint">Halte den QR-Code der Karte in den Rahmen.</p>
+    <div class="btns"><button class="btn def" id="scanCancel">Abbrechen</button></div>
+  </div>
+</div>
+
+<div class="veil" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alertT" aria-describedby="alertM">
+  <div class="win dlg">
+    <div class="bar"><span class="name" id="alertT">Nostalgie.exe</span></div>
+    <div class="dlg-body">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M7 1h2v2h1v3h1v3h1v3h1v3H3v-3h1V9h1V6h1V3h1z" fill="var(--alert)"/><path d="M7 1h2v1H7zM6 3h1v3H6zm3 0h1v3H9zM5 6h1v3H5zm5 0h1v3h-1zM4 9h1v3H4zm7 0h1v3h-1zM3 12h1v3H3zm9 0h1v3h-1zM3 15h10v1H3zM7 5h2v5H7zm0 6h2v2H7z" fill="var(--ink)"/></svg>
+      <div id="alertM"></div>
+    </div>
+    <div class="btns" id="alertBtns"></div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto" playsinline></audio>
+<script src="data.js"></script>
+<script src="vendor/jsQR.js" defer></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const audio = $("audio"), big = $("big");
+  const CARDS = window.CARDS || {};
+  // 0,2 Sekunden Stille als WAV. Einmal beim Tippen abgespielt, darf das iPhone danach ohne Tippen weiterspielen.
+  const SILENT = (() => {
+    const n = 1600, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const s = (o, t) => [...t].forEach((ch, i) => b[o + i] = ch.charCodeAt(0));
+    s(0, "RIFF"); v.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  })();
+  const ICONS = {
+    scan: '<path d="M1 1h5v2H3v3H1zm9 0h5v5h-2V3h-3zM1 10h2v3h3v2H1zm12 0h2v5h-5v-2h3zM5 7h6v2H5z" fill="currentColor"/>',
+    play: '<path d="M4 2h1v1h1v1h1v1h1v1h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4z" fill="currentColor"/>',
+    stop: '<path d="M3 3h10v10H3z" fill="currentColor"/>',
+    again: '<path d="M5 2h6v1h1v1h1v2h-2V5h-1V4H6v1H5v6h1v1h4v-1h1v-1h2v2h-1v1h-1v1H5v-1H4v-1H3V4h1V3h1zm7 2h2v4h-4V6h2z" fill="currentColor"/>'
+  };
+  let card = null, state = "idle"; // idle | ready | loading | playing | done
+
+  /* Lauftext, Spektrum */
+  const MARQ = { idle: "Karte scannen *** Musik hören *** Jahr raten *** ", other: "*** Titel geheim *** Welches Jahr? *** Erst legen, dann umdrehen " };
+  function setMarq(kind){ const t = MARQ[kind] || MARQ.other; $("marq").textContent = t + t; }
+  const bars = Array.from({length: 7}, () => { const i = document.createElement("i"); $("spec").appendChild(i); return i; });
+  const lv = bars.map(() => 0.1);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf = 0;
+  function spectrum(){
+    bars.forEach((b, k) => {
+      const target = 0.25 + Math.random() * 0.75 * (k === 1 || k === 2 ? 1 : 0.8);
+      lv[k] += (target - lv[k]) * 0.35;
+      b.style.height = (lv[k] * 100).toFixed(0) + "%";
+    });
+    raf = setTimeout(() => requestAnimationFrame(spectrum), 90);
+  }
+  function specOn(on){
+    clearTimeout(raf);
+    if (on && !still) spectrum();
+    else bars.forEach((b, k) => b.style.height = on ? (40 + k * 7) + "%" : "6%");
+  }
+
+  /* Anzeige */
+  function fmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function render(){
+    const ico = { idle: "scan", ready: "play", loading: "play", playing: "stop", done: "again" }[state];
+    const lbl = { idle: "Scannen", ready: "Play", loading: "Lädt …", playing: "Stopp", done: "Nochmal" }[state];
+    $("ico").innerHTML = ICONS[ico];
+    $("biglbl").textContent = lbl;
+    big.setAttribute("aria-label", state === "idle" ? "Karte scannen" : lbl);
+    big.setAttribute("aria-pressed", state === "playing" ? "true" : "false");
+    $("track").textContent = card ? "KARTE " + card : "KEINE KARTE";
+    $("state").textContent = { idle: "STOP", ready: "BEREIT", loading: "LÄDT", playing: "PLAY", done: "ENDE" }[state];
+    setMarq(card ? "other" : "idle");
+    if (!card) $("time").innerHTML = '<span class="ghost">-:--</span>';
+    specOn(state === "playing");
+  }
+  function tick(){
+    const d = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    if (state === "playing" || state === "done") {
+      $("time").textContent = fmt(d - audio.currentTime);
+      $("seek").style.width = Math.min(100, audio.currentTime / d * 100) + "%";
+    } else if (card) { $("time").textContent = fmt(d); $("seek").style.width = "0"; }
+  }
+
+  /* Karten laden und abspielen */
+  function idFrom(text){
+    const m = String(text || "").match(/#?(\d{3})\s*$/) || String(text || "").match(/#(\d{3})/);
+    return m ? m[1] : null;
+  }
+  function load(id, autoplay){
+    if (!CARDS[id]) { alertBox("Diese Karte kennt das Spiel nicht.<br>Nummer: " + (id || "?"), [["OK", true]]); return; }
+    card = id; audio.pause();
+    audio.src = CARDS[id].p; audio.load();
+    state = "ready"; render(); tick();
+    if (autoplay) play();
+  }
+  let loadTimer = 0, troubleFor = "";
+  function play(){
+    if (!card) return;
+    state = "loading"; render();
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(() => { if (state === "loading") { audio.pause(); fail(); } }, 15000); // schlechtes WLAN
+    const p = audio.play();
+    if (p && p.catch) p.catch(err => {
+      if (err && err.name === "AbortError") return;              // neue Karte kam dazwischen, kein Fehler
+      if (err && err.name === "NotAllowedError") { clearTimeout(loadTimer); state = "ready"; render(); return; } // iPhone: erst tippen
+      trouble();
+    });
+  }
+  function trouble(){
+    // error-Event und abgelehntes play() melden denselben Fehler: nur einmal je Adresse reagieren
+    if (!card || troubleFor === audio.src) return;
+    troubleFor = audio.src;
+    refresh();
+  }
+  function refresh(){
+    // Vorschau-Adresse veraltet: frisch bei Apple nachschlagen (JSONP, kein Login)
+    const c = CARDS[card]; if (!c || c.retried) return fail();
+    c.retried = true;
+    const cb = "cn" + Date.now(); const s = document.createElement("script");
+    window[cb] = r => { delete window[cb]; s.remove();
+      const u = r && r.results && r.results[0] && r.results[0].previewUrl;
+      if (u && u !== c.p) { c.p = u; audio.src = u; audio.load(); play(); } else fail(); };
+    s.src = "https://itunes.apple.com/lookup?id=" + c.t + "&country=" + (c.c || "de") + "&callback=" + cb;
+    s.onerror = fail; document.head.appendChild(s);
+  }
+  function fail(){
+    clearTimeout(loadTimer);
+    state = "ready"; render();
+    failOpen = true;
+    alertBox("Der Song konnte nicht geladen werden.<br>Ist das Handy im WLAN?", [["Nochmal", true, () => { failOpen = false; CARDS[card].retried = false; troubleFor = ""; audio.src = CARDS[card].p; play(); }], ["Abbrechen", false, () => { failOpen = false; }]]);
+  }
+  let failOpen = false;
+  // Der stille Entsperr-Clip löst dieselben Ereignisse aus wie ein Song: die ignorieren wir
+  const real = () => audio.src !== SILENT;
+  audio.addEventListener("playing", () => {
+    if (!real()) return;
+    clearTimeout(loadTimer); state = "playing"; render(); wake(true);
+    if (failOpen) { failOpen = false; $("alert").classList.remove("on"); }   // kam doch noch an
+  });
+  audio.addEventListener("timeupdate", () => { if (real()) tick(); });
+  audio.addEventListener("loadedmetadata", () => { if (real()) tick(); });
+  audio.addEventListener("ended", () => { if (!real()) return; state = "done"; render(); tick(); wake(false); });
+  audio.addEventListener("error", () => { if (state === "loading" && audio.src.startsWith("http")) trouble(); });
+
+  big.addEventListener("click", () => {
+    if (state === "idle") return openScanner();
+    if (state === "playing") { audio.pause(); audio.currentTime = 0; state = "ready"; render(); tick(); wake(false); return; }
+    if (state === "done") audio.currentTime = 0;
+    play();
+  });
+
+  /* Bildschirm wach halten, solange Musik läuft */
+  let lock = null;
+  async function wake(on){
+    try { if (on && "wakeLock" in navigator && !lock) lock = await navigator.wakeLock.request("screen");
+          if (!on && lock) { await lock.release(); lock = null; } } catch (e) {}
+  }
+
+  /* Scanner */
+  let stream = null, scanning = false, scanRun = 0;
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  async function openScanner(){
+    // Laufenden Song beenden; das Tippen hier entsperrt den Ton fürs automatische Abspielen nach dem Scan
+    clearTimeout(loadTimer); wake(false);
+    state = card ? "ready" : "idle"; render();
+    audio.src = SILENT; audio.play().then(() => { if (audio.src === SILENT) audio.pause(); }, () => {});
+    $("scanHint").textContent = "Halte den QR-Code der Karte in den Rahmen.";
+    $("scanner").classList.add("on");
+    const my = ++scanRun;
+    let s;
+    try {
+      s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    } catch (e) {
+      if (my !== scanRun) return;
+      closeScanner();
+      alertBox("Die Kamera ist nicht freigegeben.<br>Du kannst die Karte auch mit der normalen Kamera-App scannen.", [["OK", true]]);
+      return;
+    }
+    // Wurde in der Zwischenzeit abgebrochen, Kamera sofort wieder aus
+    if (my !== scanRun) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s;
+    const v = $("video"); v.srcObject = stream; await v.play().catch(() => {});
+    scanning = true; requestAnimationFrame(scanFrame);
+  }
+  function scanFrame(){
+    if (!scanning) return;
+    const v = $("video");
+    if (v.readyState >= 2 && window.jsQR) {
+      const w = 360, h = Math.round(w * v.videoHeight / v.videoWidth) || 360;
+      canvas.width = w; canvas.height = h; ctx.drawImage(v, 0, 0, w, h);
+      const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+      if (code && code.data) {
+        const id = idFrom(code.data);
+        if (id) { closeScanner(); history.replaceState(null, "", "#" + id); load(id, true); return; }
+        $("scanHint").textContent = "Das ist keine Karte aus diesem Spiel.";
+      }
+    }
+    setTimeout(() => requestAnimationFrame(scanFrame), 120);
+  }
+  function closeScanner(){
+    scanRun++; scanning = false; $("scanner").classList.remove("on");
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (card) { audio.src = CARDS[card].p; state = "ready"; } else state = "idle";
+    render(); tick();
+  }
+  $("scan").addEventListener("click", openScanner);
+  $("scanCancel").addEventListener("click", closeScanner);
+
+  /* Hinweisfenster */
+  function alertBox(html, buttons, title){
+    $("alertT").textContent = title || "Nostalgie.exe";
+    $("alertM").innerHTML = html;
+    const box = $("alertBtns"); box.innerHTML = "";
+    buttons.forEach(([label, def, fn]) => {
+      const b = document.createElement("button"); b.className = "btn" + (def ? " def" : ""); b.textContent = label;
+      b.onclick = () => { $("alert").classList.remove("on"); fn && fn(); };
+      box.appendChild(b);
+    });
+    $("alert").classList.add("on"); box.firstChild.focus();
+  }
+  $("help").addEventListener("click", () => alertBox(
+    "<ol><li>Jedes Team bekommt eine Startkarte, Jahr nach oben.</li>" +
+    "<li>Wer dran ist, scannt die oberste Karte und hört den Song.</li>" +
+    "<li>Karte verdeckt in die eigene Zeitleiste legen: davor, dahinter oder dazwischen.</li>" +
+    "<li>Umdrehen. Richtig: bleibt liegen. Falsch: fliegt raus.</li>" +
+    "<li>Gewonnen hat, wer zuerst zehn Karten richtig liegen hat. Gleiches Jahr zählt in beide Richtungen.</li>" +
+    "<li>Disketten: zwei zum Start, höchstens fünf. Titel und Interpret gewusst: eine dazu. Eine kostet Überspringen oder Einspruch, drei kosten eine Karte ohne Raten.</li></ol>",
+    [["OK", true]], "Hilfe: Spielregeln"));
+
+  /* Uhr und Countdown bis Mitternacht */
+  function clock(){
+    const n = new Date();
+    $("clock").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+    const ny = new Date(n.getFullYear() + 1, 0, 1), left = ny - n;
+    let t = "";
+    if (n.getMonth() === 0 && n.getDate() === 1) t = "Frohes " + n.getFullYear() + "!";
+    else if (n.getMonth() === 11 && n.getDate() === 31) {
+      const m = Math.floor(left / 60000);
+      t = m < 60 ? "noch " + (m + 1) + " Min." : "noch " + Math.floor(m / 60) + " Std. " + (m % 60) + " Min.";
+    }
+    $("nye").textContent = t; $("nye").hidden = !t;
+  }
+  clock(); setInterval(clock, 10000);
+
+  /* Start: Karte aus der Adresse (QR mit der normalen Kamera gescannt) */
+  const start = idFrom(location.hash);
+  render();
+  if (start) load(start, false);
+  addEventListener("hashchange", () => { const id = idFrom(location.hash); if (id && id !== card) load(id, true); });
+})();
+</script>
+</body>
+</html>
